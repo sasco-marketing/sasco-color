@@ -78,13 +78,12 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--teal);outline-o
         </div>
         <button class="send" id="send" type="submit">أرسل صورتك</button>
         <div id="msg" role="alert"></div>
-        <div class="note">آخر موعد للمشاركة الثلاثاء 5 يناير</div>
+        <div class="note">صورة وحدة لكل شخص · آخر موعد للمشاركة الثلاثاء 5 يناير</div>
       </div>
       <div id="thanks" hidden>
         <h1 tabindex="-1">وصلتنا <i>صورتك!</i></h1>
         <div class="en" lang="en">Your photo is in. Thank you!</div>
         <p>شكرًا لمشاركتك. ترقب الصورة المميزة في النشرة الجاية.</p>
-        <button type="button" id="again">شارك صورة ثانية</button>
       </div>
       <div id="closed" hidden>
         <h1>انتهى <i>موعد المشاركة</i></h1>
@@ -112,6 +111,12 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--teal);outline-o
   const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwyg65s1eA6sbdxfojx0m51-xu7T9ZM9EhoC-XWCdFn7_DqG2i3zA8Spwqr0CuNBW8VXQ/exec';
   const $ = id => document.getElementById(id);
   let photo = '', pick = 0, sending = false;
+
+  // صورة وحدة لكل شخص: بعد نجاح الإرسال يتذكر المتصفح ويقفل الإرسال.
+  const DONE = 'sasco-color-2027-sent';
+  const sent = () => { try { return !!localStorage.getItem(DONE); } catch { return false; } };
+  const remember = () => { try { localStorage.setItem(DONE, '1'); } catch {} };
+  const showSent = () => { $('ask').hidden = $('shot').hidden = true; $('thanks').hidden = false; };
 
   const say = text => { $('msg').textContent = text; };
   // الاسمان ينضمّان في خانة واحدة حتى يبقى الجدول واسم ملف الصورة كما هما.
@@ -174,6 +179,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--teal);outline-o
   $('form').addEventListener('submit', e => {
     e.preventDefault();
     if (sending) return;
+    if (sent()) { showSent(); return; }
     const name = fullName();
     if (!$('first').value.trim()) { say('اكتب اسمك الأول.'); $('first').focus(); return; }
     if (!$('last').value.trim()) { say('اكتب اسمك الأخير.'); $('last').focus(); return; }
@@ -192,6 +198,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--teal);outline-o
       .then(r => {
         busy(false);
         if (!r || !r.ok) { say((r && r.message) || 'ما وصلت الصورة. حاول مرة ثانية.'); return; }
+        remember();
         $('ask').hidden = true;
         $('thanks').hidden = false;
         $('shot').classList.add('done');
@@ -201,18 +208,11 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--teal);outline-o
       .catch(failed);
   });
 
-  $('again').addEventListener('click', () => {
-    clearPhoto();
-    $('photo').disabled = false;
-    $('shot').classList.remove('done');
-    $('thanks').hidden = true;
-    $('ask').hidden = false;
-    $('photo').focus();
-  });
-
   if (Date.now() > new Date(DEADLINE).getTime()) {
     $('ask').hidden = $('shot').hidden = true;
     $('closed').hidden = false;
+  } else if (sent()) {
+    showSent();
   }
 }
 </script>
